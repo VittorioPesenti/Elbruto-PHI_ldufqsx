@@ -446,7 +446,7 @@ def entrenar_todos(datos, hilos=None):
             pass
 
 
-def mostrar_estado(datos):
+def mostrar_estado(datos, solo_maestro=False):
     if datos.maestro:
         try:
             m = api_bruto(datos.maestro)
@@ -454,6 +454,8 @@ def mostrar_estado(datos):
                 m["name"], m.get("level"), m.get("xp"), m.get("xpNeeded"), m.get("pupilCount"), m.get("wins"), m.get("losses")))
         except ApiError as e:
             print("Maestro {}: no se pudo leer ({})".format(datos.maestro, e))
+    if solo_maestro:
+        return
     if not datos.alumnos:
         print("Todavía no hay alumnos guardados.")
         return
@@ -817,7 +819,9 @@ def main():
     p = sub.add_parser("programar", help="entrenar solo cada día (Programador de tareas de Windows)")
     p.add_argument("--hora", default="06:00")
     sub.add_parser("desprogramar", help="quitar el entrenamiento diario")
-    sub.add_parser("estado", help="ver niveles y combates")
+    es = sub.add_parser("estado", help="ver niveles y combates")
+    es.add_argument("--solo-maestro", action="store_true",
+                    help="mostrar solo el maestro (rápido aunque haya miles de alumnos)")
     b = sub.add_parser("bucle", help="modo automático")
     b.add_argument("--cada", type=int, default=60, help="minutos entre revisiones (mín. 10)")
     b.add_argument("--nuevos-por-dia", type=int, default=0, help="alumnos nuevos a crear cada día")
@@ -862,7 +866,7 @@ def main():
         elif args.cmd == "entrenar":
             entrenar_todos(datos)
         elif args.cmd == "estado":
-            mostrar_estado(datos)
+            mostrar_estado(datos, args.solo_maestro)
         elif args.cmd == "bucle":
             bucle(datos, max(10, args.cada), max(0, args.nuevos_por_dia))
         elif args.cmd == "importar":

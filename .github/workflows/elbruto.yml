@@ -1,12 +1,12 @@
 name: ElBruto PHI_ldufqsx
 
-# Un "worker" por shard. Cada uno tiene su propio archivo de estado
-# (estado/shard_XX.json.enc), así corren en paralelo sin pisarse.
+# 25 workers en paralelo. Cada uno tiene su propio archivo de estado
+# (estado/shard_XX.json.enc), así corren sin pisarse.
 #
-# Para pasar de 10 a 20 workers:
-#   1) agrega 10, 11, ..., 19 a la lista de "shard"
-#   2) sube "max-parallel" a 20
-#   3) vuelve a repartir los alumnos existentes (ver README) para que la carga quede pareja
+# Al cambiar el número de shards hay que rebalancear el estado una vez:
+#   Actions -> "Rebalancear estado" -> Run workflow -> shards = 25.
+# Ese workflow descifra, reparte y vuelve a cifrar con ESTADO_PASS.
+# El candado de concurrencia impide que corra a la vez que este.
 
 on:
   workflow_dispatch:
@@ -59,9 +59,9 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 25
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
     steps:
       - name: Descargar repo
         uses: actions/checkout@v4

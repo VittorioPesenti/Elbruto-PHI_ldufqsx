@@ -1,7 +1,7 @@
 # ElBruto en GitHub Actions (PHI_ldufqsx)
 
 Este repo corre el mismo `elbruto_alumnos.py` que usabas en Colab, pero repartido en
-**workers paralelos** de GitHub Actions (10 por defecto, se puede subir a 20).
+**workers paralelos** de GitHub Actions (25 por defecto, ampliable si tienes plan Team).
 
 La idea clave: **cada worker tiene su propio archivo de estado** (`estado/shard_XX.json.enc`).
 Nunca dos workers escriben el mismo archivo, así que no hay choques ni pérdida de llaves.
@@ -42,9 +42,9 @@ git remote add origin https://github.com/TU_USUARIO/TU_REPO.git
 git push -u origin main
 ```
 
-> **Visibilidad:** si quieres 10–20 workers gratis, el repo tiene que ser **público**
-> (los repos públicos tienen minutos ilimitados de Actions; los privados, 2.000 min/mes
-> en el plan gratis). Por eso el estado va **cifrado**. Más abajo está la opción privada.
+> **Visibilidad:** con repo **público** los minutos de Actions son ilimitados; los jobs
+> concurrentes dependen del plan (Free 20, Team 60). En repo privado se consumen los
+> minutos incluidos del plan. Por eso el estado va **cifrado**.
 
 ---
 
@@ -64,14 +64,14 @@ Además: **Settings → Actions → General → Workflow permissions** →
 ## 3. Pasar tus alumnos actuales al repo (una sola vez)
 
 Si ya tienes alumnos en Colab/Drive (`alumnos_PHI_ldufqsx.json`), hay que repartirlos en
-10 archivos y cifrarlos antes de subirlos. En **Colab** (tiene Python y openssl):
+25 archivos y cifrarlos antes de subirlos. En **Colab** (tiene Python y openssl):
 
 ```python
-# 1) Repartir los alumnos en 10 archivos
+# 1) Repartir los alumnos en 25 archivos
 import json, os
 os.chdir("/content/drive/MyDrive/ElBruto")   # la carpeta de alumnos_PHI_ldufqsx.json
 RUTA = "alumnos_PHI_ldufqsx.json"
-N = 10
+N = 25
 d = json.load(open(RUTA, encoding="utf-8"))
 os.makedirs("estado", exist_ok=True)
 cubos = [{"maestro": d["maestro"], "alumnos": []} for _ in range(N)]
@@ -109,7 +109,7 @@ git push
 
 ```bash
 python elbruto_alumnos.py --maestro PHI_ldufqsx --archivo alumnos_PHI_ldufqsx.json \
-  repartir --shards 10 --salida estado/shard_
+  repartir --shards 25 --salida estado/shard_
 ```
 
 ---
@@ -122,10 +122,10 @@ Ve a **Actions → ElBruto PHI_ldufqsx → Run workflow**. Opciones:
 |---|---|
 | `accion` | `entrenar` (gastar combates), `subir` (crear + entrenar hasta un nivel), `crear`, `estado` |
 | `nivel` | nivel objetivo del maestro, solo en `subir` |
-| `maximo` | alumnos nuevos **por worker** (con 10 workers, hasta 10 × este número) |
+| `maximo` | alumnos nuevos **por worker** (con 25 workers, hasta 25 × este número) |
 | `hilos` | peticiones simultáneas dentro de cada worker (2–3 está bien) |
 
-Para subir de nivel: `accion=subir`, `nivel=50`, `maximo=100`, `hilos=2`.
+Para subir de nivel: `accion=subir`, `nivel=150`, `maximo=10`, `hilos=2`.
 Cuando llegue al nivel (o se acabe el cupo), cambia a `accion=entrenar` para el día a día.
 
 El workflow también corre solo **todos los días a las 11:00 UTC** (~07:00–08:00 en Chile)
@@ -133,38 +133,20 @@ con `accion=entrenar`.
 
 ---
 
-## 5. Pasar de 10 a 20 workers
+## 5. Cambiar el número de workers
 
-1. En `.github/workflows/elbruto.yml` agrega los shards que faltan:
+El workflow ya está en **25 shards** (`max-parallel: 25`). Si algún día quieres otro número:
 
-```yaml
-matrix:
-  shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
-```
+1. En `.github/workflows/elbruto.yml` agrega o quita shards en `matrix.shard` y ajusta
+   `max-parallel` al mismo número.
+2. Ve a **Actions → Rebalancear estado → Run workflow** y pon `shards = N`.
+   Ese workflow descifra el estado con `ESTADO_PASS`, junta todo, lo reparte en N shards
+   y lo vuelve a cifrar. Usa el mismo candado de concurrencia, así que espera si hay una
+   corrida activa.
+3. Listo. El siguiente `entrenar` (o el cron diario) ya usa los N workers.
 
-y cambia `max-parallel: 10` por `max-parallel: 20`.
-
-2. Para que la carga quede pareja, vuelve a repartir. Si ya tienes `estado/shard_*.json.enc`,
-   descífralos, junta todo, reparte en 20 y vuelve a cifrar. En Colab:
-
-```bash
-cd /content/drive/MyDrive/ElBruto   # o donde tengas el repo
-CLAVE='tu-clave-larga'
-mkdir -p estado_plano && cd estado_plano
-for f in ../estado/shard_*.json.enc; do
-  openssl enc -d -a -aes-256-cbc -pbkdf2 -iter 200000 -in "$f" -out "$(basename "$f" .enc)" -pass pass:"$CLAVE"
-done
-cd ..
-python elbruto_alumnos.py --maestro PHI_ldufqsx --archivo alumnos_union.json fusionar --patron 'estado_plano/shard_*.json'
-python elbruto_alumnos.py --maestro PHI_ldufqsx --archivo alumnos_union.json repartir --shards 20 --salida estado/shard_ --forzar
-for f in estado/shard_*.json; do
-  openssl enc -a -aes-256-cbc -pbkdf2 -iter 200000 -salt -in "$f" -out "$f.enc" -pass pass:"$CLAVE"
-  rm "$f"
-done
-```
-
-> Si no quieres re-repartir, igual funciona: los shards 0–9 siguen con sus alumnos y los
-> nuevos se reparten entre los 20. Solo queda un poco desparejo.
+> Si no rebalanceas, igual funciona, pero los shards nuevos arrancan vacíos y la carga
+> queda despareja: unos workers con cientos de alumnos y otros con 0.
 
 ---
 
@@ -189,8 +171,8 @@ Borra `estado_plano/` cuando termines (tiene las llaves en texto plano).
 
 ## 7. Opción B: repo privado (sin cifrar)
 
-Más simple, pero **no alcanza para 10–20 workers todos los días** con el plan gratis:
-GitHub Free da 2.000 minutos/mes en repos privados, y 10 workers durante 30 min ya son
+Más simple, pero **no alcanza para 25 workers todos los días** con el plan gratis:
+GitHub Free da 2.000 minutos/mes en repos privados, y 25 workers durante 30 min ya son
 300 minutos por corrida.
 
 Si igual la prefieres:
@@ -227,7 +209,7 @@ Nunca mezcles esto con un repo público.
 
 ```
 elbruto_alumnos.py          programa original + comandos "repartir" y "fusionar"
-.github/workflows/elbruto.yml  matriz de 10 workers + resumen diario
+.github/workflows/elbruto.yml  matriz de 25 workers + resumen diario
 scripts/worker.sh           descifra su shard, trabaja, guarda cada 2 min
 scripts/fusionar.sh         junta todos los shards y muestra el estado
 estado/                     shards cifrados (se crea solo)

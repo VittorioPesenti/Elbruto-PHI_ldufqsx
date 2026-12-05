@@ -43,4 +43,5 @@ fi
 
 python elbruto_alumnos.py --maestro "$MAESTRO" --archivo .trabajo/union.json \
   fusionar --patron '.trabajo/planos/shard_*.json'
-python elbruto_alumnos.py --maestro "$MAESTRO" --archivo .trabajo/union.json estado
+# --solo-maestro: con miles de alumnos, listar uno por uno tardaría media hora.
+python elbruto_alumnos.py --maestro "$MAESTRO" --archivo .trabajo/union.json estado --solo-maestro

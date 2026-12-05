@@ -1,0 +1,48 @@
+name: Rebalancear estado
+
+# Se corre UNA vez cuando cambias el número de shards (por ejemplo de 10 a 25).
+# Descifra el estado con ESTADO_PASS, lo reparte en N shards, lo cifra y lo guarda.
+# Usa el mismo candado que el workflow principal: no puede correr a la vez.
+
+on:
+  workflow_dispatch:
+    inputs:
+      shards:
+        description: "Cuántos shards (debe coincidir con la matriz del workflow principal)"
+        required: true
+        default: "25"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: elbruto-phi-ldufqsx
+  cancel-in-progress: false
+
+jobs:
+  rebalancear:
+    name: "rebalancear a ${{ github.event.inputs.shards }} shards"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Descargar repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Configurar git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Rebalancear
+        env:
+          MAESTRO: PHI_ldufqsx
+          ESTADO_PASS: ${{ secrets.ESTADO_PASS }}
+          SHARDS: ${{ github.event.inputs.shards || '25' }}
+        run: bash scripts/rebalancear.sh
