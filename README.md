@@ -128,8 +128,10 @@ Ve a **Actions → ElBruto PHI_ldufqsx → Run workflow**. Opciones:
 Para subir de nivel: `accion=subir`, `nivel=150`, `maximo=10`, `hilos=2`.
 Cuando llegue al nivel (o se acabe el cupo), cambia a `accion=entrenar` para el día a día.
 
-El workflow también corre solo **todos los días a las 11:00 UTC** (~07:00–08:00 en Chile)
-con `accion=entrenar`.
+El workflow también corre solo **todos los días a las 11:00 y 17:00 UTC**
+(~07:00–08:00 y 13:00–14:00 en Chile) con `accion=entrenar`. Si el primero falla o se
+corta por el límite de 6 h, el segundo retoma; el estado se guarda cada 2 minutos y el
+candado de concurrencia evita que se pisen.
 
 ---
 
