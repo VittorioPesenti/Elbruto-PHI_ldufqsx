@@ -1,0 +1,10 @@
+.trabajo/
+__pycache__/
+*.pyc
+registro.txt
+
+# Las llaves de los alumnos son como contraseñas: el estado en texto plano NUNCA
+# debe quedar en el repo. El worker guarda estado/shard_XX.json.enc (cifrado).
+# Si tu repo es privado y de verdad quieres texto plano, usa PERMITIR_PLANO=1
+# (el worker hace "git add -f" a propósito).
+estado/*.json
