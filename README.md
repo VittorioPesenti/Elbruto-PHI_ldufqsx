@@ -1,7 +1,7 @@
 # ElBruto en GitHub Actions (PHI_ldufqsx)
 
 Este repo corre el mismo `elbruto_alumnos.py` que usabas en Colab, pero repartido en
-**workers paralelos** de GitHub Actions (10 por defecto, ampliable si tienes plan Team).
+**workers paralelos** de GitHub Actions (15 por defecto, ampliable si tienes plan Team).
 
 La idea clave: **cada worker tiene su propio archivo de estado** (`estado/shard_XX.json.enc`).
 Nunca dos workers escriben el mismo archivo, así que no hay choques ni pérdida de llaves.
@@ -64,14 +64,14 @@ Además: **Settings → Actions → General → Workflow permissions** →
 ## 3. Pasar tus alumnos actuales al repo (una sola vez)
 
 Si ya tienes alumnos en Colab/Drive (`alumnos_PHI_ldufqsx.json`), hay que repartirlos en
-10 archivos y cifrarlos antes de subirlos. En **Colab** (tiene Python y openssl):
+15 archivos y cifrarlos antes de subirlos. En **Colab** (tiene Python y openssl):
 
 ```python
-# 1) Repartir los alumnos en 10 archivos
+# 1) Repartir los alumnos en 15 archivos
 import json, os
 os.chdir("/content/drive/MyDrive/ElBruto")   # la carpeta de alumnos_PHI_ldufqsx.json
 RUTA = "alumnos_PHI_ldufqsx.json"
-N = 10
+N = 15
 d = json.load(open(RUTA, encoding="utf-8"))
 os.makedirs("estado", exist_ok=True)
 cubos = [{"maestro": d["maestro"], "alumnos": []} for _ in range(N)]
@@ -109,7 +109,7 @@ git push
 
 ```bash
 python elbruto_alumnos.py --maestro PHI_ldufqsx --archivo alumnos_PHI_ldufqsx.json \
-  repartir --shards 10 --salida estado/shard_
+  repartir --shards 15 --salida estado/shard_
 ```
 
 ---
@@ -122,7 +122,7 @@ Ve a **Actions → ElBruto PHI_ldufqsx → Run workflow**. Opciones:
 |---|---|
 | `accion` | `entrenar` (gastar combates), `subir` (crear + entrenar hasta un nivel), `crear`, `estado` |
 | `nivel` | nivel objetivo del maestro, solo en `subir` |
-| `maximo` | alumnos nuevos **por worker** (con 10 workers, hasta 10 × este número) |
+| `maximo` | alumnos nuevos **por worker** (con 15 workers, hasta 15 × este número) |
 | `hilos` | peticiones simultáneas dentro de cada worker (2–3 está bien) |
 
 Para subir de nivel: `accion=subir`, `nivel=150`, `maximo=10`, `hilos=2`.
@@ -135,7 +135,7 @@ con `accion=entrenar`.
 
 ## 5. Cambiar el número de workers
 
-El workflow ya está en **10 shards** (`max-parallel: 10`). Si algún día quieres otro número:
+El workflow ya está en **15 shards** (`max-parallel: 15`). Si algún día quieres otro número:
 
 1. En `.github/workflows/elbruto.yml` agrega o quita shards en `matrix.shard` y ajusta
    `max-parallel` al mismo número.
@@ -171,8 +171,8 @@ Borra `estado_plano/` cuando termines (tiene las llaves en texto plano).
 
 ## 7. Opción B: repo privado (sin cifrar)
 
-Más simple, pero **no alcanza para 10 workers todos los días** con el plan gratis:
-GitHub Free da 2.000 minutos/mes en repos privados, y 10 workers durante 30 min ya son
+Más simple, pero **no alcanza para 15 workers todos los días** con el plan gratis:
+GitHub Free da 2.000 minutos/mes en repos privados, y 15 workers durante 30 min ya son
 300 minutos por corrida.
 
 Si igual la prefieres:
@@ -209,7 +209,7 @@ Nunca mezcles esto con un repo público.
 
 ```
 elbruto_alumnos.py          programa original + comandos "repartir" y "fusionar"
-.github/workflows/elbruto.yml  matriz de 10 workers + resumen diario
+.github/workflows/elbruto.yml  matriz de 15 workers + resumen diario
 scripts/worker.sh           descifra su shard, trabaja, guarda cada 2 min
 scripts/fusionar.sh         junta todos los shards y muestra el estado
 estado/                     shards cifrados (se crea solo)
