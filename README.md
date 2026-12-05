@@ -1,7 +1,7 @@
 # ElBruto en GitHub Actions (PHI_ldufqsx)
 
 Este repo corre el mismo `elbruto_alumnos.py` que usabas en Colab, pero repartido en
-**workers paralelos** de GitHub Actions (25 por defecto, ampliable si tienes plan Team).
+**workers paralelos** de GitHub Actions (10 por defecto, ampliable si tienes plan Team).
 
 La idea clave: **cada worker tiene su propio archivo de estado** (`estado/shard_XX.json.enc`).
 Nunca dos workers escriben el mismo archivo, así que no hay choques ni pérdida de llaves.
@@ -43,7 +43,7 @@ git push -u origin main
 ```
 
 > **Visibilidad:** con repo **público** los minutos de Actions son ilimitados; los jobs
-> concurrentes dependen del plan (Free 20, Team 60). En repo privado se consumen los
+> concurrentes dependen del plan (Free 20, Pro 40, Team 60). En repo privado se consumen los
 > minutos incluidos del plan. Por eso el estado va **cifrado**.
 
 ---
@@ -64,14 +64,14 @@ Además: **Settings → Actions → General → Workflow permissions** →
 ## 3. Pasar tus alumnos actuales al repo (una sola vez)
 
 Si ya tienes alumnos en Colab/Drive (`alumnos_PHI_ldufqsx.json`), hay que repartirlos en
-25 archivos y cifrarlos antes de subirlos. En **Colab** (tiene Python y openssl):
+10 archivos y cifrarlos antes de subirlos. En **Colab** (tiene Python y openssl):
 
 ```python
-# 1) Repartir los alumnos en 25 archivos
+# 1) Repartir los alumnos en 10 archivos
 import json, os
 os.chdir("/content/drive/MyDrive/ElBruto")   # la carpeta de alumnos_PHI_ldufqsx.json
 RUTA = "alumnos_PHI_ldufqsx.json"
-N = 25
+N = 10
 d = json.load(open(RUTA, encoding="utf-8"))
 os.makedirs("estado", exist_ok=True)
 cubos = [{"maestro": d["maestro"], "alumnos": []} for _ in range(N)]
@@ -88,7 +88,7 @@ print("Listo:", sum(len(c["alumnos"]) for c in cubos), "alumnos en", N, "archivo
 CLAVE='tu-clave-larga'
 cd /content/drive/MyDrive/ElBruto   # o donde esté la carpeta
 for f in estado/shard_*.json; do
-  openssl enc -a -aes-256-cbc -pbkdf2 -iter 200000 -salt -in "$f" -out "$f.enc" -pass pass:"$CLAVE"
+  openssl enc -a -aes-106-cbc -pbkdf2 -iter 200000 -salt -in "$f" -out "$f.enc" -pass pass:"$CLAVE"
   rm "$f"
 done
 ls estado/
@@ -109,7 +109,7 @@ git push
 
 ```bash
 python elbruto_alumnos.py --maestro PHI_ldufqsx --archivo alumnos_PHI_ldufqsx.json \
-  repartir --shards 25 --salida estado/shard_
+  repartir --shards 10 --salida estado/shard_
 ```
 
 ---
@@ -122,7 +122,7 @@ Ve a **Actions → ElBruto PHI_ldufqsx → Run workflow**. Opciones:
 |---|---|
 | `accion` | `entrenar` (gastar combates), `subir` (crear + entrenar hasta un nivel), `crear`, `estado` |
 | `nivel` | nivel objetivo del maestro, solo en `subir` |
-| `maximo` | alumnos nuevos **por worker** (con 25 workers, hasta 25 × este número) |
+| `maximo` | alumnos nuevos **por worker** (con 10 workers, hasta 10 × este número) |
 | `hilos` | peticiones simultáneas dentro de cada worker (2–3 está bien) |
 
 Para subir de nivel: `accion=subir`, `nivel=150`, `maximo=10`, `hilos=2`.
@@ -135,7 +135,7 @@ con `accion=entrenar`.
 
 ## 5. Cambiar el número de workers
 
-El workflow ya está en **25 shards** (`max-parallel: 25`). Si algún día quieres otro número:
+El workflow ya está en **10 shards** (`max-parallel: 10`). Si algún día quieres otro número:
 
 1. En `.github/workflows/elbruto.yml` agrega o quita shards en `matrix.shard` y ajusta
    `max-parallel` al mismo número.
@@ -159,7 +159,7 @@ cd /content/drive/MyDrive/ElBruto   # o donde tengas el repo
 CLAVE='tu-clave-larga'
 mkdir -p estado_plano
 for f in estado/shard_*.json.enc; do
-  openssl enc -d -a -aes-256-cbc -pbkdf2 -iter 200000 -in "$f" -out "estado_plano/$(basename "$f" .enc)" -pass pass:"$CLAVE"
+  openssl enc -d -a -aes-106-cbc -pbkdf2 -iter 200000 -in "$f" -out "estado_plano/$(basename "$f" .enc)" -pass pass:"$CLAVE"
 done
 python elbruto_alumnos.py --maestro PHI_ldufqsx --archivo alumnos_recuperados.json fusionar --patron 'estado_plano/shard_*.json'
 ```
@@ -171,8 +171,8 @@ Borra `estado_plano/` cuando termines (tiene las llaves en texto plano).
 
 ## 7. Opción B: repo privado (sin cifrar)
 
-Más simple, pero **no alcanza para 25 workers todos los días** con el plan gratis:
-GitHub Free da 2.000 minutos/mes en repos privados, y 25 workers durante 30 min ya son
+Más simple, pero **no alcanza para 10 workers todos los días** con el plan gratis:
+GitHub Free da 2.000 minutos/mes en repos privados, y 10 workers durante 30 min ya son
 300 minutos por corrida.
 
 Si igual la prefieres:
@@ -209,7 +209,7 @@ Nunca mezcles esto con un repo público.
 
 ```
 elbruto_alumnos.py          programa original + comandos "repartir" y "fusionar"
-.github/workflows/elbruto.yml  matriz de 25 workers + resumen diario
+.github/workflows/elbruto.yml  matriz de 10 workers + resumen diario
 scripts/worker.sh           descifra su shard, trabaja, guarda cada 2 min
 scripts/fusionar.sh         junta todos los shards y muestra el estado
 estado/                     shards cifrados (se crea solo)

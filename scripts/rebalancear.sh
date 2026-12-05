@@ -11,7 +11,7 @@ set -euo pipefail
 
 MAESTRO="${MAESTRO:-PHI_ldufqsx}"
 PASS="${ESTADO_PASS:?Falta ESTADO_PASS}"
-SHARDS="${SHARDS:-25}"
+SHARDS="${SHARDS:-10}"
 
 if ! [[ "$SHARDS" =~ ^[0-9]+$ ]] || [ "$SHARDS" -lt 2 ]; then
   echo "SHARDS debe ser un número >= 2." >&2
