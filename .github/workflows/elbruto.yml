@@ -62,7 +62,7 @@ jobs:
   trabajar:
     name: "worker ${{ matrix.shard }}"
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 350
     strategy:
       fail-fast: false
       max-parallel: 15
