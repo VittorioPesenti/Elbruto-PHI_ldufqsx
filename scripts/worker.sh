@@ -160,6 +160,17 @@ if [ "$ACCION" = "subir" ]; then
       sleep "$ESPERA_CICLO"
     fi
   done
+elif [ "$ACCION" = "entrenar" ]; then
+  RC=0
+  for ((ciclo=1; ciclo<=CICLOS; ciclo++)); do
+    echo "== ${ACCION} ciclo ${ciclo}/${CICLOS} =="
+    python elbruto_alumnos.py "${ARGS[@]}"
+    RC=$?
+    if [ "$ciclo" -lt "$CICLOS" ]; then
+      echo "== descanso ${ESPERA_CICLO}s =="
+      sleep "$ESPERA_CICLO"
+    fi
+  done
 else
   python elbruto_alumnos.py "${ARGS[@]}"
   RC=$?
