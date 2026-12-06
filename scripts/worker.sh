@@ -16,6 +16,8 @@ ACCION="${ACCION:-entrenar}"
 HILOS="${HILOS:-2}"
 HILOS_CREAR="${HILOS_CREAR:-1}"
 MAX_MINUTOS="${MAX_MINUTOS:-0}"
+CICLOS="${CICLOS:-5}"
+ESPERA_CICLO="${ESPERA_CICLO:-600}"
 NIVEL="${NIVEL:-50}"
 MAXIMO="${MAXIMO:-100}"
 CANTIDAD="${CANTIDAD:-10}"
@@ -142,8 +144,26 @@ finalizar() {
 }
 trap 'finalizar; exit 143' TERM INT
 
-python elbruto_alumnos.py "${ARGS[@]}"
-RC=$?
+if [ "$ACCION" = "subir" ]; then
+  RC=0
+  for ((ciclo=1; ciclo<=CICLOS; ciclo++)); do
+    echo "== ${ACCION} ciclo ${ciclo}/${CICLOS} =="
+    python elbruto_alumnos.py "${ARGS[@]}" 2>&1 | tee .trabajo/salida_ciclo.log
+    RC=${PIPESTATUS[0]}
+    guardar || true
+    if grep -qE "Demasiados errores seguidos|Hoy ya se crearon muchos|verificación de Cloudflare|verificacion de Cloudflare" .trabajo/salida_ciclo.log 2>/dev/null; then
+      echo "== bloqueo detectado; termino el bucle =="
+      break
+    fi
+    if [ "$ciclo" -lt "$CICLOS" ]; then
+      echo "== descanso ${ESPERA_CICLO}s =="
+      sleep "$ESPERA_CICLO"
+    fi
+  done
+else
+  python elbruto_alumnos.py "${ARGS[@]}"
+  RC=$?
+fi
 
 finalizar
 exit "$RC"

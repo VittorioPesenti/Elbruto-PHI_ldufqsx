@@ -120,18 +120,19 @@ Ve a **Actions → ElBruto PHI_ldufqsx → Run workflow**. Opciones:
 
 | Campo | Qué hacer |
 |---|---|
-| `accion` | `entrenar` (gastar combates de todos), `subir` (crear + entrenar; con `nivel=999999` no para por nivel), `crear`, `estado` |
+| `accion` | `entrenar` (gastar combates de todos), `subir` (crear + entrenar en bucle hasta que el juego bloquee), `crear`, `estado` |
 | `nivel` | nivel objetivo del maestro; `999999` = sin límite |
 | `maximo` | alumnos nuevos **por worker** (con 15 workers, 667 ≈ 10.000 total) |
 | `hilos` | peticiones simultáneas dentro de cada worker (máx. 10; 10 = 150 hilos) |
 
 Para entrenar a todos: `accion=entrenar`, `hilos=10`.
 Para crear + entrenar (cuando el cupo del juego lo permita): `accion=subir`, `nivel=999999`, `maximo=667`, `hilos=10`.
+El `subir` repite ciclos de 50 min + 10 min hasta que el juego bloquee o 5 ciclos (5 h).
 
 El workflow corre **cada hora a los :20** y entrena a todos (`entrenar`). A las **08:20 UTC**
-(05:20 Chile) hace `subir` para crear, porque el cupo diario se resetea a las 05:00 Chile;
-a las 09:20 vuelve a `entrenar`. 50 minutos de trabajo y 5–10 de descanso; el script para
-con `--max-minutos` y el job tiene un tope de 55 minutos. El estado se guarda cada 2 minutos.
+(05:20 Chile) hace `subir` en **bucle**: 50 min de creación/entrenamiento + 10 de descanso,
+hasta que el juego bloquee la creación o se cumplan 5 ciclos (5 h). Después vuelve a
+`entrenar`. El job tiene un tope de 350 min; el estado se guarda cada 2 minutos.
 
 ---
 
