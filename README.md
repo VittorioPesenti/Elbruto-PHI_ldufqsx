@@ -120,18 +120,18 @@ Ve a **Actions → ElBruto PHI_ldufqsx → Run workflow**. Opciones:
 
 | Campo | Qué hacer |
 |---|---|
-| `accion` | `subir` (crear + entrenar; con `nivel=999999` no para por nivel), `entrenar`, `crear`, `estado` |
+| `accion` | `entrenar` (gastar combates de todos), `subir` (crear + entrenar; con `nivel=999999` no para por nivel), `crear`, `estado` |
 | `nivel` | nivel objetivo del maestro; `999999` = sin límite |
 | `maximo` | alumnos nuevos **por worker** (con 15 workers, 667 ≈ 10.000 total) |
 | `hilos` | peticiones simultáneas dentro de cada worker (máx. 10; 10 = 150 hilos) |
 
-Para crear y entrenar sin tope: `accion=subir`, `nivel=999999`, `maximo=667`, `hilos=10`.
-Cuando llegue al nivel (o se acabe el cupo), cambia a `accion=entrenar` para el día a día.
+Para entrenar a todos: `accion=entrenar`, `hilos=10`.
+Para crear + entrenar (cuando el cupo del juego lo permita): `accion=subir`, `nivel=999999`, `maximo=667`, `hilos=10`.
 
-El workflow corre **cada hora** y crea + entrena un lote nuevo (`accion=subir`,
-`nivel=999999` = sin tope). 50 minutos de trabajo y 5–10 de descanso; el script para
-solo con `--max-minutos` y el job tiene un tope de 55 minutos. El estado se guarda cada
-2 minutos. Si quieres entrenar a los alumnos que ya tienes, lanza `entrenar` manual.
+El workflow corre **cada hora** y **entrena a todos** (`accion=entrenar`). La creación
+está limitada por el cupo diario del juego; si quieres crear, lanza `subir` después del
+reset de las 05:00 Chile. 50 minutos de trabajo y 5–10 de descanso; el script para con
+`--max-minutos` y el job tiene un tope de 55 minutos. El estado se guarda cada 2 minutos.
 
 ---
 

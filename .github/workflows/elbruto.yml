@@ -19,7 +19,7 @@ on:
           - subir
           - crear
           - estado
-        default: subir
+        default: entrenar
       nivel:
         description: "Nivel objetivo del maestro (solo 'subir'; 999999 = sin límite)"
         required: false
@@ -87,7 +87,7 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
           MAESTRO: PHI_ldufqsx
-          ACCION: ${{ github.event.inputs.accion || 'subir' }}
+          ACCION: ${{ github.event.inputs.accion || 'entrenar' }}
           HILOS: ${{ github.event.inputs.hilos || '10' }}
           MAX_MINUTOS: ${{ github.event.inputs.max_minutos || '50' }}
           NIVEL: ${{ github.event.inputs.nivel || '999999' }}
