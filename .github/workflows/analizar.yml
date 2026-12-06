@@ -1,0 +1,51 @@
+name: Analisis brutos (futuro nivel 1000)
+
+on:
+  workflow_dispatch:
+    inputs:
+      top:
+        description: "Cuántos mostrar en el resumen"
+        required: false
+        default: "30"
+
+permissions:
+  contents: read
+
+jobs:
+  analizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Descargar repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Preparar estado (descifrar y fusionar)
+        env:
+          MAESTRO: PHI_ldufqsx
+          ESTADO_PASS: ${{ secrets.ESTADO_PASS }}
+        run: bash scripts/fusionar.sh
+
+      - name: Analizar
+        env:
+          CONCURRENCIA: "40"
+        run: node scripts/analizar.js .trabajo/union.json --out analisis.csv --top "${{ github.event.inputs.top || '30' }}"
+
+      - name: Guardar CSV
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: analisis
+          path: analisis.csv
+          if-no-files-found: warn
