@@ -27,7 +27,7 @@ Uso:
   python elbruto_alumnos.py desprogramar     -> quita esa tarea diaria
   python elbruto_alumnos.py repartir --shards 10   -> divide la lista en 10 archivos (para correr en paralelo)
   python elbruto_alumnos.py fusionar         -> junta otra vez los archivos repartidos
-Opciones generales: --maestro PHI_ldufqsx   --archivo alumnos.json   --hilos 5 (cuántos a la vez, máx. 10)
+Opciones generales: --maestro PHI   --archivo alumnos.json   --hilos 5 (cuántos a la vez, máx. 10)
 
 Para GitHub Actions: cada "worker" usa su propio archivo (p. ej. estado/shard_00.json), así que
 no hay que pasar --shards al entrenar/crear; el reparto se hace una sola vez con "repartir".
@@ -71,6 +71,8 @@ PAUSA_COMBATE = (2.0, 4.0)   # segundos entre combates
 PAUSA_ALUMNO = (1.0, 2.0)    # segundos entre alumnos
 HILOS_DEF = 5                # cuántos alumnos se crean / entrenan a la vez
 HILOS_MAX = 10               # tope, para no saturar el servidor (es un proyecto de fans)
+
+LIMITE = None                # timestamp (time.time()) en el que hay que parar, o None
 
 _print_lock = threading.Lock()
 _print_original = print
@@ -250,6 +252,11 @@ def hora():
     return datetime.now().strftime("%H:%M:%S")
 
 
+def _agotado():
+    """True si se cumplió el presupuesto de --max-minutos."""
+    return LIMITE is not None and time.time() >= LIMITE
+
+
 # ----------------------------------------------------------------------------------------------------------------
 # Acciones
 # ----------------------------------------------------------------------------------------------------------------
@@ -278,7 +285,7 @@ def crear_alumnos(datos, cantidad, prefijo=None, hilos=None):
     lock = threading.Lock()
 
     def uno(_):
-        if parar.is_set():
+        if parar.is_set() or _agotado():
             return
         nombre = None
         for _ in range(15):
@@ -350,6 +357,8 @@ def ordenar_rivales(filas, nivel):
 
 def entrenar_alumno(a, detalle=True):
     nombre, token = a["nombre"], a["token"]
+    if _agotado():
+        return (0, 0, 0)
     try:
         b = api_bruto(nombre, token)
     except ApiError as e:
@@ -363,6 +372,8 @@ def entrenar_alumno(a, detalle=True):
         print("  {:<16} sin combates hoy  (nivel {}, {}/{} XP)".format(nombre, b["level"], b.get("xp"), b.get("xpNeeded")))
         return (0, 0, 0)
     while b.get("fightsLeft", 0) > 0:
+        if _agotado():
+            break
         try:
             filas = api_arena(nombre)
         except ApiError as e:
@@ -428,6 +439,8 @@ def entrenar_todos(datos, hilos=None):
     t0 = time.time()
 
     def uno(a):
+        if _agotado():
+            return (0, 0, 0)
         r = entrenar_alumno(a)
         pausa(PAUSA_ALUMNO)
         return r
@@ -588,6 +601,9 @@ def subir_maestro(datos, nivel_obj, maximo, hilos_crear=2, hilos_entrenar=6, pre
 
     def creador():
         while not parar.is_set():
+            if _agotado():
+                parar.set()
+                return
             with lock:
                 if st["reservados"] >= maximo:
                     return
@@ -633,6 +649,8 @@ def subir_maestro(datos, nivel_obj, maximo, hilos_crear=2, hilos_entrenar=6, pre
 
     def entrenador():
         while True:
+            if _agotado():
+                parar.set()
             try:
                 a = cola.get(timeout=3)
             except queue.Empty:
@@ -648,6 +666,9 @@ def subir_maestro(datos, nivel_obj, maximo, hilos_crear=2, hilos_entrenar=6, pre
 
     def vigia():
         while any(t.is_alive() for t in creadores + entrenadores):
+            if _agotado() and not parar.is_set():
+                print("[{}] Tiempo máximo alcanzado: dejo de crear y termino lo que está en cola.".format(hora()))
+                parar.set()
             for _ in range(60):
                 if not any(t.is_alive() for t in creadores + entrenadores):
                     return
@@ -804,12 +825,14 @@ def menu(datos):
 
 
 def main():
-    global HILOS_DEF
+    global HILOS_DEF, LIMITE
     ap = argparse.ArgumentParser(description="Crea y entrena alumnos para tu Bruto en es.elbruto.my")
     ap.add_argument("--maestro", help="nombre de tu Bruto (por defecto el guardado en alumnos.json)")
     ap.add_argument("--archivo", default=ARCHIVO_DEF, help="dónde se guardan los alumnos y sus llaves")
     ap.add_argument("--hilos", type=int, default=HILOS_DEF,
                     help="cuántos alumnos se crean/entrenan a la vez (1-{}, por defecto {})".format(HILOS_MAX, HILOS_DEF))
+    ap.add_argument("--max-minutos", type=int, default=0,
+                    help="parar el trabajo después de N minutos (0 = sin límite)")
     sub = ap.add_subparsers(dest="cmd")
     c = sub.add_parser("crear", help="crear alumnos")
     c.add_argument("cantidad", type=int, nargs="?", default=1)
@@ -843,6 +866,7 @@ def main():
     sb.add_argument("--prefijo")
     args = ap.parse_args()
     HILOS_DEF = max(1, min(HILOS_MAX, args.hilos))
+    LIMITE = time.time() + args.max_minutos * 60 if args.max_minutos and args.max_minutos > 0 else None
 
     if args.cmd == "entrenar" and args.registro:
         f = open(os.path.join(CARPETA, "registro.txt"), "a", encoding="utf-8", buffering=1)

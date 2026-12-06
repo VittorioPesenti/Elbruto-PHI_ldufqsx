@@ -36,15 +36,18 @@ on:
         description: "Hilos por worker (recomendado 2-3)"
         required: false
         default: "2"
+      max_minutos:
+        description: "Minutos de trabajo antes de parar y dejar descansar (0 = sin límite)"
+        required: false
+        default: "50"
       prefijo:
         description: "Prefijo de los nombres nuevos"
         required: false
         default: "ldu_"
   schedule:
-    # 11:00 UTC = 07:00/08:00 en Chile (después del reset de las 05:00)
-    - cron: "0 11 * * *"
-    # 17:00 UTC = 13:00/14:00 en Chile: segunda pasada si la primera falló o quedaron combates
-    - cron: "0 17 * * *"
+    # Cada hora: 50 min de trabajo + 5-10 min de descanso antes de la siguiente.
+    # El script para solo a los 50 min (--max-minutos) y el job tiene 55 de tope.
+    - cron: "0 * * * *"
 
 permissions:
   contents: write
@@ -58,7 +61,7 @@ jobs:
   trabajar:
     name: "worker ${{ matrix.shard }}"
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       max-parallel: 15
@@ -86,6 +89,7 @@ jobs:
           MAESTRO: PHI_ldufqsx
           ACCION: ${{ github.event.inputs.accion || 'entrenar' }}
           HILOS: ${{ github.event.inputs.hilos || '2' }}
+          MAX_MINUTOS: ${{ github.event.inputs.max_minutos || '50' }}
           NIVEL: ${{ github.event.inputs.nivel || '50' }}
           MAXIMO: ${{ github.event.inputs.maximo || '100' }}
           CANTIDAD: ${{ github.event.inputs.cantidad || '10' }}

@@ -15,6 +15,7 @@ MAESTRO="${MAESTRO:-PHI_ldufqsx}"
 ACCION="${ACCION:-entrenar}"
 HILOS="${HILOS:-2}"
 HILOS_CREAR="${HILOS_CREAR:-1}"
+MAX_MINUTOS="${MAX_MINUTOS:-0}"
 NIVEL="${NIVEL:-50}"
 MAXIMO="${MAXIMO:-100}"
 CANTIDAD="${CANTIDAD:-10}"
@@ -96,6 +97,9 @@ guardar() {
 
 # --- Comando -------------------------------------------------------------------
 ARGS=(--maestro "$MAESTRO" --archivo "$PLANO" --hilos "$HILOS")
+if [ "${MAX_MINUTOS:-0}" -gt 0 ] 2>/dev/null; then
+  ARGS+=(--max-minutos "$MAX_MINUTOS")
+fi
 case "$ACCION" in
   subir)
     ARGS+=(subir --nivel "$NIVEL" --max "$MAXIMO" --hilos-crear "$HILOS_CREAR" --hilos-entrenar "$HILOS")
