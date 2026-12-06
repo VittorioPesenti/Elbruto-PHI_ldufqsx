@@ -128,10 +128,10 @@ Ve a **Actions → ElBruto PHI_ldufqsx → Run workflow**. Opciones:
 Para entrenar a todos: `accion=entrenar`, `hilos=10`.
 Para crear + entrenar (cuando el cupo del juego lo permita): `accion=subir`, `nivel=999999`, `maximo=667`, `hilos=10`.
 
-El workflow corre **cada hora** y **entrena a todos** (`accion=entrenar`). La creación
-está limitada por el cupo diario del juego; si quieres crear, lanza `subir` después del
-reset de las 05:00 Chile. 50 minutos de trabajo y 5–10 de descanso; el script para con
-`--max-minutos` y el job tiene un tope de 55 minutos. El estado se guarda cada 2 minutos.
+El workflow corre **cada hora a los :20** y entrena a todos (`entrenar`). A las **08:20 UTC**
+(05:20 Chile) hace `subir` para crear, porque el cupo diario se resetea a las 05:00 Chile;
+a las 09:20 vuelve a `entrenar`. 50 minutos de trabajo y 5–10 de descanso; el script para
+con `--max-minutos` y el job tiene un tope de 55 minutos. El estado se guarda cada 2 minutos.
 
 ---
 

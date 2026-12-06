@@ -45,9 +45,10 @@ on:
         required: false
         default: "ldu_"
   schedule:
-    # Cada hora a los :20: 50 min de trabajo + 5-10 min de descanso.
-    # El script para solo a los 50 min (--max-minutos) y el job tiene 55 de tope.
-    - cron: "20 * * * *"
+    # Entrenar cada hora a los :20 (50 min de trabajo + 5-10 de descanso).
+    - cron: "20 9-23,0-7 * * *"
+    # 08:20 UTC = 05:20 Chile: después del reset del cupo diario, crear + entrenar.
+    - cron: "20 8 * * *"
 
 permissions:
   contents: write
@@ -83,11 +84,25 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
+      - name: Elegir acción
+        id: modo
+        env:
+          ACCION_INPUT: ${{ github.event.inputs.accion }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          if [ -n "$ACCION_INPUT" ]; then
+            echo "accion=$ACCION_INPUT" >> "$GITHUB_OUTPUT"
+          elif [ "$SCHEDULE" = "20 8 * * *" ]; then
+            echo "accion=subir" >> "$GITHUB_OUTPUT"
+          else
+            echo "accion=entrenar" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Trabajar
         env:
           SHARD: ${{ matrix.shard }}
           MAESTRO: PHI_ldufqsx
-          ACCION: ${{ github.event.inputs.accion || 'entrenar' }}
+          ACCION: ${{ steps.modo.outputs.accion }}
           HILOS: ${{ github.event.inputs.hilos || '10' }}
           MAX_MINUTOS: ${{ github.event.inputs.max_minutos || '50' }}
           NIVEL: ${{ github.event.inputs.nivel || '999999' }}
