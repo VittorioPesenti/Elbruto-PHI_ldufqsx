@@ -25,17 +25,17 @@ on:
         required: false
         default: "999999"
       maximo:
-        description: "Máx. alumnos nuevos POR worker (solo 'subir')"
+        description: "Máx. alumnos nuevos POR worker (667 ≈ 10k total en PHI_ldufqsx)"
         required: false
-        default: "100"
+        default: "667"
       cantidad:
         description: "Alumnos a crear POR worker (solo 'crear')"
         required: false
         default: "10"
       hilos:
-        description: "Hilos por worker (recomendado 2-3)"
+        description: "Hilos por worker (máx. 10)"
         required: false
-        default: "2"
+        default: "10"
       max_minutos:
         description: "Minutos de trabajo antes de parar y dejar descansar (0 = sin límite)"
         required: false
@@ -88,10 +88,10 @@ jobs:
           SHARD: ${{ matrix.shard }}
           MAESTRO: PHI_ldufqsx
           ACCION: ${{ github.event.inputs.accion || 'subir' }}
-          HILOS: ${{ github.event.inputs.hilos || '2' }}
+          HILOS: ${{ github.event.inputs.hilos || '10' }}
           MAX_MINUTOS: ${{ github.event.inputs.max_minutos || '50' }}
           NIVEL: ${{ github.event.inputs.nivel || '999999' }}
-          MAXIMO: ${{ github.event.inputs.maximo || '100' }}
+          MAXIMO: ${{ github.event.inputs.maximo || '667' }}
           CANTIDAD: ${{ github.event.inputs.cantidad || '10' }}
           PREFIJO: ${{ github.event.inputs.prefijo || 'ldu_' }}
           ESTADO_PASS: ${{ secrets.ESTADO_PASS }}

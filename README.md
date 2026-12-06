@@ -122,10 +122,10 @@ Ve a **Actions → ElBruto PHI_ldufqsx → Run workflow**. Opciones:
 |---|---|
 | `accion` | `subir` (crear + entrenar; con `nivel=999999` no para por nivel), `entrenar`, `crear`, `estado` |
 | `nivel` | nivel objetivo del maestro; `999999` = sin límite |
-| `maximo` | alumnos nuevos **por worker** (con 15 workers, hasta 15 × este número) |
-| `hilos` | peticiones simultáneas dentro de cada worker (2–3 está bien) |
+| `maximo` | alumnos nuevos **por worker** (con 15 workers, 667 ≈ 10.000 total) |
+| `hilos` | peticiones simultáneas dentro de cada worker (máx. 10; 10 = 150 hilos) |
 
-Para crear y entrenar sin tope: `accion=subir`, `nivel=999999`, `maximo=100`, `hilos=2`.
+Para crear y entrenar sin tope: `accion=subir`, `nivel=999999`, `maximo=667`, `hilos=10`.
 Cuando llegue al nivel (o se acabe el cupo), cambia a `accion=entrenar` para el día a día.
 
 El workflow corre **cada hora** y crea + entrena un lote nuevo (`accion=subir`,
