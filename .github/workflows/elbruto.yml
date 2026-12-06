@@ -45,9 +45,9 @@ on:
         required: false
         default: "ldu_"
   schedule:
-    # Cada hora: 50 min de trabajo + 5-10 min de descanso antes de la siguiente.
+    # Cada hora a los :20: 50 min de trabajo + 5-10 min de descanso.
     # El script para solo a los 50 min (--max-minutos) y el job tiene 55 de tope.
-    - cron: "0 * * * *"
+    - cron: "20 * * * *"
 
 permissions:
   contents: write
